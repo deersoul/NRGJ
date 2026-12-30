@@ -199,7 +199,7 @@ class ModeChoice extends StatelessWidget {
               ),
               gap(2),
               txt(
-                live ? '그때그때 다음 장소 추천' : '전체 코스를 미리 확인',
+                live ? '도착 완료 후 다음 장소' : '전체 코스를 미리 확인',
                 12.5,
                 muted,
                 FontWeight.w500,

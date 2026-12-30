@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,6 +39,7 @@ class _TripPageState extends State<TripPage> {
   final scroll = ScrollController();
   @override
   void dispose() {
+    arrivalGuard?.cancel();
     scroll.dispose();
     super.dispose();
   }
@@ -84,6 +86,7 @@ class _TripPageState extends State<TripPage> {
   }
 
   Future<void> finish() async {
+    if (arrived && justArrived) return;
     if (!arrived &&
         !await confirm(
           '여행을 마칠까요?',
@@ -123,7 +126,32 @@ class _TripPageState extends State<TripPage> {
     if (mounted) toast(context, '지도를 열지 못했어요. 지도에서 “${s.query}”을 검색해 주세요.');
   }
 
+  // A second tap on the same button must not check in at the newly drawn stop.
+  Timer? arrivalGuard;
+  bool get justArrived => arrivalGuard?.isActive ?? false;
+
+  bool canCheckIn() {
+    if (arrived || shared || archive || justArrived) return false;
+    if (!active && j.active != null) {
+      toast(context, '진행 중인 여행을 먼저 마쳐 주세요.');
+      return false;
+    }
+    return true;
+  }
+
+  void arriveNow() {
+    if (!canCheckIn()) return;
+    final stop = trip.stops[trip.checked];
+    recordArrival((
+      at: stop.arrival,
+      cost: stop.cost,
+      fare: stop.fare,
+      pos: null,
+    ));
+  }
+
   Future<void> checkIn() async {
+    if (!canCheckIn()) return;
     final stop = trip.stops[trip.checked];
     final result =
         await showModalBottomSheet<({int at, int cost, int fare, Point? pos})>(
@@ -134,7 +162,22 @@ class _TripPageState extends State<TripPage> {
           builder: (_) => Arrival(stop, trip),
         );
     if (result == null || !mounted) return;
+    recordArrival(result);
+  }
+
+  void recordArrival(({int at, int cost, int fare, Point? pos}) result) {
+    final stop = trip.stops[trip.checked];
+    if (live) {
+      arrivalGuard = Timer(
+        const Duration(milliseconds: 650),
+        () => arrivalGuard = null,
+      );
+    }
     setState(() {
+      if (!active) {
+        active = true;
+        j.active = trip;
+      }
       final delay = result.at - stop.arrival;
       stop.cost = result.cost;
       stop.fare = result.fare;
@@ -708,6 +751,8 @@ class _TripPageState extends State<TripPage> {
             )
           : archive
           ? null
+          : live && !arrived
+          ? liveFooter()
           : footer(
               active
                   ? action(
@@ -743,6 +788,49 @@ class _TripPageState extends State<TripPage> {
     );
   }
 
+  Widget liveFooter() {
+    final stop = trip.stops[trip.checked];
+    return footer(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              if (preview) ...[
+                Expanded(
+                  child: TextButton(
+                    onPressed: reroll,
+                    child: const Text('다시 뽑기'),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    onPressed: start,
+                    child: const Text('여행 시작'),
+                  ),
+                ),
+              ] else
+                Expanded(
+                  flex: 2,
+                  child: txt(
+                    '도착 ${clock(stop.arrival)} · ${won(stop.cost)}',
+                    14,
+                    muted,
+                  ),
+                ),
+              TextButton(onPressed: checkIn, child: const Text('시간·비용 수정')),
+            ],
+          ),
+          action(
+            '도착 완료 · 다음 장소 뽑기',
+            arriveNow,
+            icon: Icons.check_circle_outline_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget nextHint() => Container(
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(15),
@@ -751,7 +839,13 @@ class _TripPageState extends State<TripPage> {
       children: [
         const Icon(Icons.auto_awesome_rounded, color: orange),
         gap(12),
-        Expanded(child: txt('도착하면 남은 시간과 예산에 맞춰 다음 장소를 새로 뽑아요.', 14, muted)),
+        Expanded(
+          child: txt(
+            '도착 완료를 누르면 예정 시각과 예상 비용으로 기록하고 다음 장소를 뽑아요. 실제와 다르면 시간·비용 수정을 눌러 주세요.',
+            14,
+            muted,
+          ),
+        ),
       ],
     ),
   );
@@ -862,7 +956,14 @@ class _ArrivalState extends State<Arrival> {
             ),
             gap(10),
           ],
-          action(gps != null ? '도착 기록하기' : '직접 도착 확인', busy ? null : submit),
+          action(
+            widget.trip.options.live
+                ? '도착 완료 · 다음 장소 뽑기'
+                : gps != null
+                ? '도착 기록하기'
+                : '직접 도착 확인',
+            busy ? null : submit,
+          ),
         ],
       ),
     ),
