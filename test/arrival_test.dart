@@ -31,6 +31,33 @@ void main() {
     );
   }
 
+  testWidgets('live mode can save, restore and reroll before arrival', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await show(t);
+    expect(find.text('여행 시작'), findsNothing);
+    expect(find.text(complete), findsOneWidget);
+    await t.tap(find.byTooltip('코스 저장'));
+    await t.pumpAndSettle();
+    final restored = Journal(journal.prefs, Planner());
+    expect(restored.saved.single.signature, trip.signature);
+    expect(restored.saved.single.options.live, isTrue);
+    expect(restored.active, isNull);
+    await t.tap(find.text('다시 뽑기'));
+    await t.pumpAndSettle();
+    expect(find.text('여행 시작'), findsNothing);
+    await t.tap(find.text(complete));
+    await t.pump(const Duration(seconds: 1));
+    expect(journal.active!.checked, 1);
+    expect(
+      journal.active!.stops.first.spot.id,
+      isNot(trip.stops.first.spot.id),
+    );
+    expect(find.text('여행 시작'), findsNothing);
+  });
   testWidgets('double tapping does not check in at the next destination', (
     t,
   ) async {
@@ -64,9 +91,8 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await show(t);
-    await t.tap(find.text('여행 시작'));
-    await t.pumpAndSettle();
-    expect(journal.active!.checked, 0);
+    expect(find.text('여행 시작'), findsNothing);
+    expect(journal.active, isNull);
     await t.tap(find.text('시간·비용 수정'));
     await t.pumpAndSettle();
     await t.tap(
@@ -85,6 +111,7 @@ void main() {
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 1));
     expect(trip.checked, 1);
+    expect(journal.active, same(trip));
     expect(trip.stops.single.placeCost, 555555);
     expect(find.text('여행 마치기'), findsOneWidget);
     expect(find.text(complete), findsNothing);

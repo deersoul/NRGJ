@@ -795,21 +795,15 @@ class _TripPageState extends State<TripPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (preview) ...[
-                Expanded(
-                  child: TextButton(
-                    onPressed: reroll,
-                    child: const Text('다시 뽑기'),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: start,
-                    child: const Text('여행 시작'),
-                  ),
-                ),
-              ] else
+              if (preview)
+                TextButton.icon(
+                  onPressed: reroll,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('다시 뽑기'),
+                )
+              else
                 Expanded(
                   flex: 2,
                   child: txt(
