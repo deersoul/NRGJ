@@ -1,0 +1,57 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'planner.dart';
+
+class Journal {
+  final SharedPreferences prefs;
+  final Planner planner;
+  Options options = Options();
+  Trip? active;
+  List<Trip> saved = [], history = [];
+  Journal(this.prefs, this.planner) {
+    final data = prefs.getString('journal.v1');
+    if (data == null) return;
+    final j = jsonDecode(data);
+    options = Options.from(j['options']);
+    if (j['active'] != null) active = Trip.from(j['active']);
+    saved = [for (final item in j['saved']) Trip.from(item)];
+    history = [for (final item in j['history']) Trip.from(item)];
+  }
+  Set<String> get visited => {
+    for (final t in history) ...t.visited,
+    if (active != null) ...active!.visited,
+  };
+  bool bookmarked(Trip t) => saved.any((s) => s.id == t.id);
+  void bookmark(Trip t) {
+    if (bookmarked(t)) {
+      saved.removeWhere((s) => s.id == t.id);
+    } else {
+      saved.insert(0, t.copy());
+    }
+    persist();
+  }
+
+  void closeTrip() {
+    final t = active!;
+    t.stops.removeRange(t.checked, t.stops.length);
+    if (t.checked > 0) {
+      t.date = DateTime.now()
+          .toIso8601String()
+          .substring(0, 10)
+          .replaceAll('-', '.');
+      history.insert(0, t);
+    }
+    active = null;
+    persist();
+  }
+
+  Future<bool> persist() => prefs.setString(
+    'journal.v1',
+    jsonEncode({
+      'options': options,
+      'active': active,
+      'saved': saved,
+      'history': history,
+    }),
+  );
+}
