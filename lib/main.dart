@@ -361,7 +361,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
           gap(8),
           txt(
-            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.6.0',
+            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.6.1',
             13,
             muted,
           ),
@@ -409,7 +409,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             onPressed: () => showLicensePage(
               context: ctx,
               applicationName: '놀러가자',
-              applicationVersion: '1.6.0',
+              applicationVersion: '1.6.1',
             ),
             child: const Text('글꼴 및 오픈소스 라이선스'),
           ),

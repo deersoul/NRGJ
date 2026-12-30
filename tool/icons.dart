@@ -44,18 +44,7 @@ void main() {
       image.dispose();
     }
 
-    for (final e in {
-      'mdpi': 48,
-      'hdpi': 72,
-      'xhdpi': 96,
-      'xxhdpi': 144,
-      'xxxhdpi': 192,
-    }.entries) {
-      await draw(
-        'android/app/src/main/res/mipmap-${e.key}/ic_launcher.png',
-        e.value,
-      );
-    }
+    // Android artwork is exported by tool/play_brand.dart.
     for (final size in [192, 512]) {
       await draw('web/icons/Icon-$size.png', size);
       await draw('web/icons/Icon-maskable-$size.png', size);

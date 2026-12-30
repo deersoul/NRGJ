@@ -1,12 +1,18 @@
-# 놀러가자 1.6.0
+# 놀러가자 1.6.1 (빌드 13)
 
-**[Android APK 다운로드](https://github.com/deersoul/NRGJ/releases/download/v1.6.0/NRGJ-1.6.0.apk)** · [웹에서 바로 실행](https://deersoul6662.xyz/NRGJ) · [릴리스 정보와 파일 검증](https://github.com/deersoul/NRGJ/releases/tag/v1.6.0)
+**[Android APK 다운로드](https://github.com/deersoul/NRGJ/releases/download/v1.6.1/NRGJ-1.6.1.apk)** · [웹에서 바로 실행](https://deersoul6662.xyz/NRGJ) · [릴리스 정보와 파일 검증](https://github.com/deersoul/NRGJ/releases/tag/v1.6.1)
 
 [개인정보처리방침](https://deersoul6662.xyz/NRGJ/privacy/) · [텍스트 원문](https://deersoul6662.xyz/NRGJ/privacy/policy.txt)
 
-Android 6.0 이상에서 사용할 수 있습니다. 1.5.0부터 전용 키로 서명합니다. 이전 디버그 서명 APK는 덮어쓸 수 없으며, 기존 앱을 삭제하면 기기에 저장한 코스와 여행 기록도 삭제됩니다.
+**Android 7.0 이상**에서 설치할 수 있습니다. Android 6.0에서는 [1.6.0 APK](https://github.com/deersoul/NRGJ/releases/download/v1.6.0/NRGJ-1.6.0.apk) 또는 [웹 앱](https://deersoul6662.xyz/NRGJ)을 이용하세요.
 
 Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건과 코스는 현재 기기 또는 브라우저에 저장합니다.
+
+## 1.6.1 변경 사항
+
+- Android 앱 아이콘을 주황색 캠핑카로 바꿨습니다.
+- Google Play 자동 보호의 최소 버전 요건에 맞춰 Android 최소 SDK를 23에서 24로 올렸습니다.
+- 1.5.0부터 배포한 GitHub APK와 같은 키로 서명했습니다. 지원 기기에서는 기존 앱을 삭제하지 않고 업데이트할 수 있습니다. 이전 디버그 서명 APK는 덮어쓸 수 없으며, 앱을 삭제하면 저장한 코스와 여행 기록도 삭제됩니다.
 
 ![코스 사진과 장소 상세 화면](preview/visit.png)
 
@@ -125,5 +131,7 @@ flutter build apk --release --dart-define=TOUR_SERVER=https://<PROJECT_REF>.supa
 
 - 홈 일러스트와 오리지널 연주곡 Coast Drive는 이 앱을 위해 생성했습니다. 32초 분량의 곡은 끝부분에 22ms 페이드 처리를 한 뒤 앱용 MP3로 변환했습니다.
 - 원본 글꼴 [Pretendard](https://github.com/orioncactus/pretendard/blob/main/LICENSE)와 [Jua](https://github.com/google/fonts/blob/main/ofl/jua/OFL.txt)는 SIL OFL 1.1입니다. 저작권 고지와 전문은 assets/fonts와 앱의 이용 안내에서 확인 가능합니다.
-- flutter test tool/icons.dart로 런처 아이콘을 생성합니다. flutter test test/preview_test.dart는 preview에 실제 위젯 화면을 출력합니다.
+- `flutter test tool/play_brand.dart`로 Android 런처 아이콘과 Google Play용 아이콘 및 그래픽 이미지를 생성합니다. 웹과 iOS 아이콘은 `flutter test tool/icons.dart`로 생성합니다.
+- 로컬 웹 서버를 실행하고 `flutter test test/play_screenshots.dart --dart-define=TOUR_SERVER=http://127.0.0.1:8732`를 실행하면 휴대전화·폴더블·7인치 태블릿용 화면을 캡처합니다. Google Play용 이미지와 스크린샷은 `dist/<버전>/google-play/`에 저장됩니다.
+- `flutter test test/preview_test.dart`는 `preview/`에 실제 위젯 화면을 출력합니다.
 - 로컬 웹 서버가 실행 중일 때 `flutter test test/preview_test.dart --dart-define=TOUR_PHOTO_PREVIEW=true --dart-define=TOUR_SERVER=http://127.0.0.1:8732`로 실제 장소 사진 넘기기와 상세 정보를 확인하고 preview/visit.png를 생성합니다.
