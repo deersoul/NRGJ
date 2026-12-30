@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/.wrangler/
+.dev.vars*
 
 # Symbolication related
 app.*.symbols

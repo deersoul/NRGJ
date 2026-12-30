@@ -1,11 +1,11 @@
 {
-    "name": "놀러가자",
+    "name": "놀러가자 - 오늘의 여행 코스 뽑기",
     "short_name": "놀러가자",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#008776",
     "theme_color": "#008776",
-    "description": "내 조건에 맞는 오늘의 랜덤 여행 코스",
+    "description": "예산과 취향에 맞춰 전국 여행지부터 맛집, 카페까지! 하루 코스를 한 번에 뽑거나 도착할 때마다 다음 장소를 추천받으세요.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

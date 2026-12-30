@@ -332,6 +332,62 @@ Widget chip(int i, bool selected, VoidCallback onTap) => InkWell(
   ),
 );
 
+Widget vehiclePicker(Options o, ValueChanged<int> select) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Container(
+      decoration: box(color: paper, border: line, r: 15),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          for (var i = 0; i < vehicles.length; i++)
+            Expanded(
+              flex: i == 1 ? 12 : 9,
+              child: Semantics(
+                selected: o.vehicle == i,
+                button: true,
+                child: Material(
+                  color: o.vehicle == i ? teal : Colors.transparent,
+                  borderRadius: rounded(11),
+                  child: InkWell(
+                    onTap: () => select(i),
+                    borderRadius: rounded(11),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 3,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          children: [
+                            Icon(
+                              vehicleIcons[i],
+                              size: 20,
+                              color: o.vehicle == i ? Colors.white : muted,
+                            ),
+                            gap(5),
+                            txt(
+                              vehicles[i],
+                              15,
+                              o.vehicle == i ? Colors.white : ink,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+    gap(7),
+    txt(o.fareHint, 13, muted, FontWeight.w500),
+  ],
+);
+
 Widget summary(Options o, VoidCallback edit) {
   Widget item(IconData icon, String text) => Expanded(
     child: Row(
@@ -353,10 +409,7 @@ Widget summary(Options o, VoidCallback edit) {
           Row(
             children: [
               item(Icons.place_outlined, '${o.startLabel} 출발'),
-              item(
-                vehicleIcons[o.vehicle],
-                '${vehicles[o.vehicle]} · ${o.people}명',
-              ),
+              item(Icons.people_alt_outlined, '일행 ${o.people}명'),
             ],
           ),
           gap(14),

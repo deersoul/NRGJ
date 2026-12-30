@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'catalog.dart';
+import 'city_lookup.dart';
 import 'design.dart';
 import 'planner.dart';
 import 'origin_picker.dart';
 
-Future<Point?> locate(BuildContext context) async {
+Future<Point?> _readPosition() async {
   try {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -24,11 +25,21 @@ Future<Point?> locate(BuildContext context) async {
     );
     return (lat: p.latitude, lon: p.longitude);
   } catch (_) {
-    if (context.mounted) {
-      toast(context, '위치를 확인할 수 없어요. 위치 권한을 확인하거나 직접 선택해 주세요.');
-    }
     return null;
   }
+}
+
+Future<String?> detectDepartureCity() async {
+  final p = await _readPosition();
+  return p == null ? null : cityAt(p);
+}
+
+Future<Point?> locate(BuildContext context) async {
+  final p = await _readPosition();
+  if (p == null && context.mounted) {
+    toast(context, '위치를 확인할 수 없어요. 위치 권한을 확인하거나 직접 선택해 주세요.');
+  }
+  return p;
 }
 
 Future<int?> timeInput(BuildContext context, int minute) async {
@@ -115,11 +126,11 @@ class _EditOptionsState extends State<EditOptions> {
   Future<void> gps() async {
     setState(() => loading = true);
     final pos = await locate(context);
+    final city = pos == null ? null : await cityAt(pos).catchError((_) => null);
     if (!mounted) return;
     setState(() => loading = false);
     if (pos != null) {
-      final city = nearest(pos);
-      if (km(cities[city]!, pos) > 80) {
+      if (city == null || !cities.containsKey(city)) {
         toast(context, '주변에 지원 도시가 없어요. 직접 선택해 주세요.');
         return;
       }
@@ -225,7 +236,7 @@ class _EditOptionsState extends State<EditOptions> {
             }
           }, icon: Icons.flag_outlined),
           section('이동 수단'),
-          choices(vehicles, o.vehicle, (i) => o.vehicle = i),
+          vehiclePicker(o, (i) => setState(() => o.vehicle = i)),
           section('최대 이동 시간 · 편도'),
           choices(
             limits.map(duration).toList(),
@@ -288,7 +299,12 @@ class _EditOptionsState extends State<EditOptions> {
             if (b != null) setState(() => o.budget = b);
           }, icon: Icons.wallet_outlined),
           gap(7),
-          txt('왕복 교통비와 일행의 식사·카페·관람·쇼핑 비용을 포함해요.', 13, muted, FontWeight.w500),
+          txt(
+            '왕복 ${o.fareName}, 일행의 식사·카페·관람·쇼핑 비용을 포함해요. 통행료와 주차비는 제외해요.',
+            13,
+            muted,
+            FontWeight.w500,
+          ),
           section('선호하는 여행'),
           Wrap(
             spacing: 8,

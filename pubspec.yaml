@@ -1,7 +1,7 @@
 name: nrgj
 description: 놀러가자 - 오늘의 랜덤 여행 코스
 publish_to: none
-version: 1.3.1+6
+version: 1.4.0+7
 environment:
   sdk: ^3.8.1
 dependencies:
@@ -10,6 +10,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.5.3
+  share_plus: ^11.1.0
   url_launcher: ^6.3.1
   geolocator: ^14.0.1
   audioplayers: 6.5.0
@@ -24,6 +25,7 @@ flutter:
   assets:
     - assets/coast.png
     - assets/tour.json
+    - assets/cities.json
     - assets/coast-drive.mp3
     - assets/fonts/OFL-Pretendard.txt
     - assets/fonts/OFL-Jua.txt

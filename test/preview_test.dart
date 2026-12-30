@@ -226,9 +226,27 @@ void main() {
       return;
     }
     await photo('home');
+    await t.tap(find.byTooltip('놀러가자 공유하기'));
+    await t.pumpAndSettle();
+    expect(find.text('https://deersoul6662.xyz/NRGJ'), findsOneWidget);
+    await t.tapAt(const Offset(6, 6));
+    await t.pumpAndSettle();
+    await tap('대중교통');
+    expect(Journal(prefs, Planner()).options.vehicle, 1);
+    await tap('오늘의 여행 뽑기');
+    final fare = find.textContaining('대중교통비 : ').first;
+    expect(fare, findsOneWidget);
+    await t.tap(fare);
+    await t.pumpAndSettle();
+    expect(find.text('귀가'), findsOneWidget);
+    await tap('확인');
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await tap('자차');
+    expect(j.options.vehicle, 0);
     await tap('조건 변경');
     await photo('settings');
-    await tap('수원');
+    await tap('서울');
     await tap('전남');
     await photo('origin');
     await t.enterText(find.byType(TextField), '해남');
@@ -267,6 +285,7 @@ void main() {
     expect(j.options.target, '진천');
     await tap('오늘의 여행 뽑기');
     await photo('course');
+    expect(find.textContaining('유류비 : '), findsWidgets);
     expect(find.byTooltip('주소 복사'), findsWidgets);
     await t.tap(find.byTooltip('코스 저장'));
     await t.pumpAndSettle();

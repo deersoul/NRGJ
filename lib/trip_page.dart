@@ -123,17 +123,19 @@ class _TripPageState extends State<TripPage> {
 
   Future<void> checkIn() async {
     final stop = trip.stops[trip.checked];
-    final result = await showModalBottomSheet<({int at, int cost, Point? pos})>(
-      context: context,
-      backgroundColor: Colors.white,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) => Arrival(stop, trip),
-    );
+    final result =
+        await showModalBottomSheet<({int at, int cost, int fare, Point? pos})>(
+          context: context,
+          backgroundColor: Colors.white,
+          useSafeArea: true,
+          isScrollControlled: true,
+          builder: (_) => Arrival(stop, trip),
+        );
     if (result == null || !mounted) return;
     setState(() {
       final delay = result.at - stop.arrival;
       stop.cost = result.cost;
+      stop.fare = result.fare;
       for (final s in trip.stops.skip(trip.checked)) {
         s.arrival += delay;
       }
@@ -224,6 +226,56 @@ class _TripPageState extends State<TripPage> {
     );
   }
 
+  void showCosts() {
+    Widget entry(String name, int value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(child: txt(name, 14, muted)),
+          gap(12),
+          txt(won(value), 15),
+        ],
+      ),
+    );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      constraints: const BoxConstraints(maxWidth: 500),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title('왕복 예상 비용 · ${o.people}명'),
+              gap(14),
+              txt(o.fareLabel(trip.roundTripFare), 16, teal),
+              gap(4),
+              for (final s in trip.stops) entry(s.spot.name, s.fare),
+              entry('귀가', trip.homeRide.cost),
+              gap(6),
+              txt(o.fareRule, 13, muted, FontWeight.w500),
+              const Divider(height: 26),
+              txt('장소 비용 : ${won(trip.placeTotal)}', 16, teal),
+              gap(4),
+              for (final s in trip.stops) entry(s.spot.name, s.placeCost),
+              const Divider(height: 26),
+              txt('총 ${won(trip.total)}', 20, ink, FontWeight.bold),
+              gap(7),
+              txt('장소별 비용은 일행 전체의 예상 지출이에요. 숙박비, 통행료, 주차비는 제외해요.', 13, muted),
+              if (trip.stops.any((s) => s.estimatedSplit))
+                txt('이전 기록은 당시 합계를 유지하고 교통비와 장소 비용을 추정해 나눴어요.', 13, muted),
+              gap(20),
+              action('확인', () => Navigator.pop(ctx)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget hero() {
     final sum = trip.total;
     final over = sum > o.budget || trip.finish > o.end;
@@ -298,6 +350,45 @@ class _TripPageState extends State<TripPage> {
                 ),
               ),
             ],
+          ),
+          gap(12),
+          Material(
+            color: Colors.white.withValues(alpha: .82),
+            borderRadius: rounded(12),
+            child: InkWell(
+              onTap: showCosts,
+              borderRadius: rounded(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 16,
+                        runSpacing: 4,
+                        children: [
+                          txt(
+                            o.fareLabel(trip.roundTripFare),
+                            14,
+                            teal,
+                            FontWeight.bold,
+                          ),
+                          txt('장소 비용 : ${won(trip.placeTotal)}', 14),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: teal,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           if (!archive) ...[
             gap(11),
@@ -412,12 +503,24 @@ class _TripPageState extends State<TripPage> {
                     ink,
                     FontWeight.w500,
                   ),
-                  gap(4),
+                  gap(7),
                   txt(
-                    '이동 ${duration(s.ride)} 포함  ·  ${won(s.cost)}',
-                    13,
-                    muted,
-                    FontWeight.w500,
+                    '${o.legName(s.fare)} ${duration(s.ride)}  ·  구간 합계 ${won(s.cost)}',
+                    14,
+                    ink,
+                  ),
+                  gap(4),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 3,
+                    children: [
+                      txt(o.fareLabel(s.fare), 13, teal),
+                      txt(
+                        '${expenseNames[type]} : ${won(s.placeCost)}',
+                        13,
+                        muted,
+                      ),
+                    ],
                   ),
                   gap(9),
                   Wrap(
@@ -545,13 +648,16 @@ class _TripPageState extends State<TripPage> {
               ),
           if (live && preview) nextHint(),
           gap(6),
+          txt('${clock(trip.finish)}  ${o.startLabel} 귀가 예정', 15),
+          gap(5),
           txt(
-            '${clock(trip.finish)}  ${o.startLabel} 귀가 예정 · 이동 ${duration(trip.homeRide.time)}',
-            15,
+            '${o.legName(trip.homeRide.cost)} ${duration(trip.homeRide.time)}  ·  ${o.fareLabel(trip.homeRide.cost)}',
+            14,
+            teal,
           ),
           gap(10),
           txt(
-            '비용은 일행 전체 기준이며 숙박비는 제외해요. 이동 시간과 비용은 추정치예요. 영업 여부와 실제 경로를 확인해 주세요.',
+            '비용은 일행 전체 기준이며 숙박비, 주차비, 통행료는 제외해요. 이동 시간과 비용은 추정치예요. 영업 여부와 실제 경로를 확인해 주세요.',
             13,
             muted,
             FontWeight.w500,
@@ -618,7 +724,9 @@ class Arrival extends StatefulWidget {
 }
 
 class _ArrivalState extends State<Arrival> {
-  late int cost = widget.stop.cost;
+  late int placeCost = widget.stop.placeCost;
+  late int fare = widget.stop.fare;
+  int get cost => placeCost + fare;
   late int at = widget.stop.arrival;
   bool busy = false;
   Point? gps;
@@ -652,7 +760,7 @@ class _ArrivalState extends State<Arrival> {
       setState(() => info = '${clock(minimum)} 이후로 입력해 주세요.');
       return;
     }
-    Navigator.pop(context, (at: at, cost: cost, pos: gps));
+    Navigator.pop(context, (at: at, cost: cost, fare: fare, pos: gps));
   }
 
   @override
@@ -666,7 +774,7 @@ class _ArrivalState extends State<Arrival> {
           gap(8),
           AddressLine(widget.stop.spot),
           gap(10),
-          txt('도착 시간과 이곳에서 쓸 금액을 확인해 주세요.\n이동비를 포함한 일행 전체 금액이에요.', 14, muted),
+          txt('도착 시간과 일행 전체의 지출을 확인해 주세요.', 14, muted),
           gap(15),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -677,15 +785,30 @@ class _ArrivalState extends State<Arrival> {
               if (mounted && time != null) setState(() => at = time);
             },
           ),
+          if (widget.trip.options.vehicle != 2)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: txt(widget.trip.options.fareLabel(fare)),
+              trailing: txt('변경', 16, teal),
+              onTap: () async {
+                final v = await moneyInput(
+                  context,
+                  widget.trip.options.fareName,
+                  fare,
+                );
+                if (mounted && v != null) setState(() => fare = v);
+              },
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: txt('이번 지출'),
-            trailing: txt('${won(cost)}  변경', 16, teal),
+            title: txt('장소 비용 : ${won(placeCost)}'),
+            trailing: txt('변경', 16, teal),
             onTap: () async {
-              final v = await moneyInput(context, '이번 장소 지출', cost);
-              if (mounted && v != null) setState(() => cost = v);
+              final v = await moneyInput(context, '이번 장소 지출', placeCost);
+              if (mounted && v != null) setState(() => placeCost = v);
             },
           ),
+          txt('구간 합계 ${won(cost)}', 16, teal),
           gap(10),
           if (info != null) ...[txt(info!, 14, teal), gap(10)],
           if (gps == null) ...[

@@ -6,6 +6,23 @@ class Journal {
   final SharedPreferences prefs;
   final Planner planner;
   Options options = Options();
+  bool needsOrigin = true;
+
+  Future<void> initializeOrigin(Future<String?> Function() detect) async {
+    if (!needsOrigin) return;
+    String? city;
+    try {
+      city = await detect().timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Disabled location, a slow fix or unavailable map data defaults to Seoul.
+    }
+    // Manual selection or a skipped prompt takes precedence over a late fix.
+    if (!needsOrigin) return;
+    options.setDeparture(city ?? '서울');
+    needsOrigin = false;
+    await persist();
+  }
+
   Trip? active;
   List<Trip> saved = [], history = [];
   Journal(this.prefs, this.planner) {
@@ -13,6 +30,7 @@ class Journal {
     if (data == null) return;
     final j = jsonDecode(data);
     options = Options.from(j['options']);
+    needsOrigin = j['needsOrigin'] ?? false;
     if (j['active'] != null) active = Trip.from(j['active']);
     saved = [for (final item in j['saved']) Trip.from(item)];
     history = [for (final item in j['history']) Trip.from(item)];
@@ -49,6 +67,7 @@ class Journal {
     'journal.v1',
     jsonEncode({
       'options': options,
+      'needsOrigin': needsOrigin,
       'active': active,
       'saved': saved,
       'history': history,

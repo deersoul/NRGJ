@@ -14,9 +14,12 @@ double km(Point a, Point b) {
   return sqrt(x * x + y * y);
 }
 
-String nearest(Point p) =>
-    cities.keys.reduce((a, b) => km(cities[a]!, p) < km(cities[b]!, p) ? a : b);
-const vehicles = ['자동차', '대중교통', '도보'];
+const vehicles = ['자차', '대중교통', '도보'];
+const fuelPerKm = 230;
+const baseFare = 1600;
+const extraFare = 120;
+const walkThreshold = 0.85;
+const expenseNames = ['현장 비용', '식비', '카페 비용', '관람비', '현장 비용', '쇼핑비'];
 const modes = ['한 번에 뽑기', '도착할 때마다'];
 const missions = [
   '이곳을 세 글자로 표현해 보세요.',
@@ -30,11 +33,13 @@ const missions = [
 ];
 
 class Options {
-  String city = '수원';
+  String city = '서울';
   Point? departurePoint;
   String? departureName;
   String? departureId;
-  String get startLabel => departureName ?? city;
+  String get startLabel => departureName == 'GPS 위치' && departureId == null
+      ? '$city (GPS)'
+      : departureName ?? city;
   void setDeparture(
     String area, {
     Point? point,
@@ -87,7 +92,7 @@ class Options {
       departureName = j['departureName'];
       departureId = j['departureId'];
     }
-    if (!cities.containsKey(city)) city = '수원';
+    if (!cities.containsKey(city)) city = '서울';
     if (target != null &&
         findSpot(target!) == null &&
         !cities.containsKey(target)) {
@@ -127,20 +132,41 @@ class Options {
   String get mode => modes[live ? 1 : 0];
   String get budgetLabel =>
       budget % 10000 == 0 ? '${budget ~/ 10000}만 원' : won(budget);
+  String get fareName => switch (vehicle) {
+    0 => '유류비',
+    1 => '대중교통비',
+    _ => '교통비',
+  };
+  String get fareHint => switch (vehicle) {
+    0 => '차량 1대 기준 · 예상 거리 1km당 유류비 ${won(fuelPerKm)}',
+    1 => '일행 $people명 기준 · 1인당 구간 기본요금 ${won(baseFare)}',
+    _ => '전 구간을 걸어서 이동해요. 교통비는 0원이에요.',
+  };
+  String get fareRule => switch (vehicle) {
+    0 =>
+      '차량 1대의 예상 주행거리 1km당 ${won(fuelPerKm)}을 적용하고 구간마다 100원 단위로 올려요. 실제 연비와 유가에 따라 달라져요.',
+    1 =>
+      '구간마다 1인당 10km까지 ${won(baseFare)}, 이후 1km당 ${won(extraFare)}을 더해요. ${(walkThreshold * 1000).round()}m 미만은 걸어가요. 실제 노선과 환승 할인은 반영하지 않아요.',
+    _ => fareHint,
+  };
+  String legName(int fare) =>
+      vehicle == 1 && fare == 0 ? '도보' : vehicles[vehicle];
+  String fareLabel(int amount) => '$fareName : ${won(amount)}';
+
   // Road distance is an approximation. Include access/parking time per leg.
   ({int time, int cost}) travel(Point from, Point to) {
     final d = km(from, to) * 1.38;
     return switch (vehicle) {
       0 => (
         time: ((8 + min(12, d) * 2 + max(0, d - 12) * 1.1) / 5).ceil() * 5,
-        cost: (d * 2.3).ceil() * 100,
+        cost: (d * fuelPerKm / 100).ceil() * 100,
       ),
       1 =>
-        d < 0.85
+        d < walkThreshold
             ? (time: max(5, (d * 15).ceil()), cost: 0)
             : (
                 time: ((14 + d * 2.2) / 5).ceil() * 5,
-                cost: (1600 + max(0, d - 10).ceil() * 120) * people,
+                cost: (baseFare + max(0, d - 10).ceil() * extraFare) * people,
               ),
       _ => (time: max(5, (d * 15).ceil()), cost: 0),
     };
@@ -150,13 +176,19 @@ class Options {
 class Stop {
   final Spot spot;
   int arrival, cost, ride, mission;
+  // Preserve the actual leg estimate, including legs starting at a GPS check-in.
+  int fare;
+  int get placeCost => cost - fare;
+  bool estimatedSplit = false;
   bool done = false;
-  Stop(this.spot, this.arrival, this.cost, this.ride, this.mission);
+  Stop(this.spot, this.arrival, this.cost, this.ride, this.mission, this.fare);
   int get leave => arrival + dwell[spot.type];
   Stop.from(Map j)
     : spot = findSpot(j['id']) ?? Spot.fromRow(j['place']),
       arrival = j['at'],
       cost = j['cost'],
+      fare = j['fare'] ?? 0,
+      estimatedSplit = j['estimatedSplit'] ?? false,
       ride = j['ride'],
       mission = j['mission'],
       done = j['done'];
@@ -165,6 +197,8 @@ class Stop {
     if (spot.tourId != null) 'place': spot.toRow(),
     'at': arrival,
     'cost': cost,
+    'fare': fare,
+    if (estimatedSplit) 'estimatedSplit': true,
     'ride': ride,
     'mission': mission,
     'done': done,
@@ -186,7 +220,23 @@ class Trip {
       id = j['id'],
       date = j['date'],
       checked = j['checked'],
-      stops = [for (final s in j['stops']) Stop.from(s)];
+      stops = [for (final s in j['stops']) Stop.from(s)] {
+    // Older journals stored only a combined amount. Keep that amount intact.
+    for (var i = 0; i < stops.length; i++) {
+      if (j['stops'][i]['fare'] != null) continue;
+      final stop = stops[i];
+      if (i < checked) {
+        final from = i == 0 ? options.origin : stops[i - 1].spot.point;
+        stop.fare = min(stop.cost, options.travel(from, stop.spot.point).cost);
+        stop.estimatedSplit = options.vehicle != 2;
+      } else {
+        stop.fare = max(
+          0,
+          stop.cost - allowance[stop.spot.type] * options.people,
+        );
+      }
+    }
+  }
   Map<String, dynamic> toJson() => {
     'options': options,
     'id': id,
@@ -199,6 +249,8 @@ class Trip {
   ({int time, int cost}) get homeRide =>
       options.travel(stops.last.spot.point, options.origin);
   int get total => spent + homeRide.cost;
+  int get roundTripFare => stops.fold(homeRide.cost, (n, s) => n + s.fare);
+  int get placeTotal => stops.fold(0, (n, s) => n + s.placeCost);
   int get finish => stops.last.leave + homeRide.time;
   String get area => stops.map((s) => s.spot.city).toSet().join(' · ');
   String get signature => stops.map((s) => s.spot.id).join('|');
@@ -264,7 +316,7 @@ class Planner {
       final mission = random.nextInt(missions.length);
       if (score > high) {
         high = score;
-        best = Stop(s, t, cost, leg.time, mission);
+        best = Stop(s, t, cost, leg.time, mission, leg.cost);
       }
     }
     return best;
