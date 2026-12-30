@@ -10,7 +10,7 @@ import 'package:nrgj/design.dart';
 void main() {
   testWidgets('export the public link card using the app banner', (t) async {
     t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(600, 315);
+    t.view.physicalSize = const Size(600, 300);
     final key = GlobalKey();
     await t.runAsync(() async {
       for (final entry in {
@@ -56,7 +56,7 @@ void main() {
                 ],
               ),
             ),
-            height: 315,
+            height: 300,
           ),
         ),
       ),
@@ -71,12 +71,12 @@ void main() {
     await t.runAsync(() async {
       final boundary =
           key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 2);
-      expect(image.width, 1200);
-      expect(image.height, 630);
+      final image = await boundary.toImage(pixelRatio: 4 / 3);
+      expect(image.width, 800);
+      expect(image.height, 400);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       File(
-        'web/trip-card-v1.png',
+        'web/trip-card-v2.png',
       ).writeAsBytesSync(bytes!.buffer.asUint8List());
       image.dispose();
     });

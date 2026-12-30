@@ -3,6 +3,22 @@ const tour = 'https://nuzdsrqrppvwmwdavudu.supabase.co/functions/v1/nrgj-tour';
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Keep the share URL distinct in link preview caches. Deliver the same
+    // app without a redirect, with matching metadata before Flutter loads.
+    if (url.pathname === '/NRGJ/share' && ['GET', 'HEAD'].includes(request.method)) {
+      const index = await env.ASSETS.fetch(new URL('/NRGJ/', url).href);
+      if (!index.ok) return index;
+      const html = (await index.text()).replaceAll(
+        '="https://deersoul6662.xyz/NRGJ"',
+        '="https://deersoul6662.xyz/NRGJ/share"',
+      );
+      return new Response(request.method === 'HEAD' ? null : html, {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+        },
+      });
+    }
     // Serve the index at both /NRGJ and /NRGJ/ without changing the user-facing URL.
     if (url.pathname === '/NRGJ' && ['GET', 'HEAD'].includes(request.method)) {
       url.pathname = '/NRGJ/';

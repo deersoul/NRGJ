@@ -13,7 +13,7 @@ Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건�
 5. 스피커 버튼으로 배경음악을 켜고 끕니다. 첫 실행은 꺼짐입니다. 웹에서는 재방문 시 첫 화면 터치 후 재생합니다.
 6. 코스는 북마크로 보관하고, 여행은 종료 시 확인한 장소만 기록합니다. 기록 삭제 시 해당 여행에서만 방문한 장소는 다시 추천될 수 있습니다.
 
-7. 홈 상단 공유 버튼에서 앱 링크를 복사하거나 기기의 공유 창을 엽니다. 링크에는 출발 위치나 개인 여행 정보가 들어가지 않습니다. 링크 미리보기는 `web/index.html`의 Open Graph 태그와 `web/trip-card-v1.png`를 사용합니다. 공유용 카드는 `flutter test tool/share_card.dart`로 다시 렌더링할 수 있습니다.
+7. 홈 상단 공유 버튼에서 앱 링크를 복사하거나 기기의 공유 창을 엽니다. 링크에는 출발 위치나 개인 여행 정보가 들어가지 않습니다. 공유와 복사에는 기본 주소 [놀러가자](https://deersoul6662.xyz/NRGJ)를 사용합니다. 기존 `/NRGJ/share` 링크도 계속 열립니다. 두 주소 모두 리디렉션 없이 첫 HTML 응답에 Open Graph 태그와 800×400 이미지 `web/trip-card-v2.png`의 주소를 제공합니다. 공유용 카드는 `flutter test tool/share_card.dart`로 다시 렌더링할 수 있습니다.
 
 시·군·구 경계는 국가공간정보포털(V-World), 공공데이터포털의 2023년 7월 자료를 가공한 [KnellBalm/kr-admin-geojson](https://github.com/KnellBalm/kr-admin-geojson)의 `sig.geojson`을 사용합니다. `python tool/city_boundaries.py`로 기기 내 판별용 `assets/cities.json`을 생성합니다. 단순화된 경계와 위치 오차로 경계 인근에서 다른 도시가 표시될 수 있습니다.
 
