@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
+import 'course_link.dart';
+import 'share_link.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
@@ -24,12 +25,13 @@ Future<void> main() async {
   });
   final journal = Journal(await SharedPreferences.getInstance(), Planner());
   await TourDetails.init(journal.prefs);
-  runApp(TravelApp(journal));
+  runApp(TravelApp(journal, launchUri: kIsWeb ? Uri.base : null));
 }
 
 class TravelApp extends StatelessWidget {
   final Journal journal;
-  const TravelApp(this.journal, {super.key});
+  final Uri? launchUri;
+  const TravelApp(this.journal, {super.key, this.launchUri});
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: '놀러가자',
@@ -77,8 +79,41 @@ class TravelApp extends StatelessWidget {
         ),
       ),
     ),
-    home: Home(journal),
+    home: entry(),
   );
+
+  Widget entry() {
+    final token = CourseLink.tokenFrom(launchUri);
+    if (token == null) return Home(journal);
+    final trip = CourseLink.decode(token);
+    if (trip != null) {
+      return TripPage(journal, trip, archive: false, active: false);
+    }
+    return Scaffold(
+      appBar: AppBar(title: title('공유받은 코스')),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.link_off_rounded, size: 50, color: teal),
+              gap(18),
+              title('코스를 열 수 없어요'),
+              gap(10),
+              txt(
+                '링크가 잘렸거나 현재 목록에 없는 장소가 있어요. 보낸 분에게 새 링크를 요청해 주세요.',
+                15,
+                muted,
+              ),
+              gap(24),
+              action('놀러가자 홈으로', openAppHome),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class Home extends StatefulWidget {
@@ -143,80 +178,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         await failed?.dispose();
       }
     });
-  }
-
-  Future<void> shareApp(BuildContext button) async {
-    const link = 'https://deersoul6662.xyz/NRGJ';
-    const headline = '놀러가자 - 오늘의 여행 코스 뽑기';
-    await showDialog<void>(
-      context: button,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: title('놀러가자 공유하기'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(headline, style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(height: 8),
-            Text('여행 코스와 현재 위치는 공유되지 않아요.'),
-            SizedBox(height: 8),
-            SelectableText(link, style: TextStyle(color: teal, fontSize: 14)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              try {
-                await Clipboard.setData(const ClipboardData(text: link));
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (mounted) toast(context, '앱 링크를 복사했어요.');
-              } catch (_) {
-                if (mounted) toast(context, '링크를 선택해 직접 복사해 주세요.');
-              }
-            },
-            child: const Text('링크 복사'),
-          ),
-          Builder(
-            builder: (target) => FilledButton(
-              onPressed: () async {
-                final box = target.findRenderObject() as RenderBox;
-                try {
-                  await SharePlus.instance.share(
-                    ShareParams(
-                      uri: Uri.parse(link),
-                      title: headline,
-                      mailToFallbackEnabled: false,
-                      sharePositionOrigin:
-                          box.localToGlobal(Offset.zero) & box.size,
-                    ),
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                } catch (_) {
-                  if (ctx.mounted) {
-                    await showDialog<void>(
-                      context: ctx,
-                      builder: (errorCtx) => AlertDialog(
-                        content: const Text(
-                          '이 기기에서는 공유 창을 열 수 없어요. 링크를 복사해 주세요.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(errorCtx),
-                            child: const Text('확인'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text('공유하기'),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   void toggleMusic() {
@@ -324,6 +285,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             muted,
           ),
           gap(16),
+          txt('코스 공유하기', 16, teal),
+          gap(5),
+          txt(
+            '코스 화면 오른쪽 위의 공유 버튼을 누르고 카카오톡을 선택하세요. 상대방은 앱 설치 없이 공유한 시점의 일정과 비용을 볼 수 있어요.',
+            15,
+            muted,
+          ),
+          gap(16),
           txt('여행 전 확인해 주세요', 16, teal),
           gap(5),
           txt(
@@ -341,7 +310,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
           gap(8),
           txt(
-            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.4.0',
+            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.5.0',
             13,
             muted,
           ),
@@ -357,7 +326,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             onPressed: () => showLicensePage(
               context: ctx,
               applicationName: '놀러가자',
-              applicationVersion: '1.4.0',
+              applicationVersion: '1.5.0',
             ),
             child: const Text('글꼴 및 오픈소스 라이선스'),
           ),
@@ -382,13 +351,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 children: [
                   const Logo(),
                   const Spacer(),
-                  Builder(
-                    builder: (ctx) => IconButton(
-                      onPressed: () => shareApp(ctx),
-                      tooltip: '놀러가자 공유하기',
-                      icon: const Icon(Icons.share_outlined, color: ink),
-                    ),
-                  ),
                   IconButton(
                     onPressed: toggleMusic,
                     tooltip: music ? '배경음악 끄기' : '배경음악 켜기',
@@ -615,7 +577,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            txt(archive ? t.date : t.options.mode, 13, teal),
+                            txt(
+                              archive
+                                  ? t.date
+                                  : t.shared
+                                  ? '공유받은 코스'
+                                  : t.options.mode,
+                              13,
+                              teal,
+                            ),
                             gap(4),
                             txt('${t.area} 여행', 18),
                             gap(4),

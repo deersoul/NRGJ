@@ -182,13 +182,16 @@ class Stop {
   bool estimatedSplit = false;
   bool done = false;
   Stop(this.spot, this.arrival, this.cost, this.ride, this.mission, this.fare);
-  int get leave => arrival + dwell[spot.type];
+  int? sharedVisitMinutes;
+  int get visitMinutes => sharedVisitMinutes ?? dwell[spot.type];
+  int get leave => arrival + visitMinutes;
   Stop.from(Map j)
     : spot = findSpot(j['id']) ?? Spot.fromRow(j['place']),
       arrival = j['at'],
       cost = j['cost'],
       fare = j['fare'] ?? 0,
       estimatedSplit = j['estimatedSplit'] ?? false,
+      sharedVisitMinutes = j['visitMinutes'],
       ride = j['ride'],
       mission = j['mission'],
       done = j['done'];
@@ -199,6 +202,7 @@ class Stop {
     'cost': cost,
     'fare': fare,
     if (estimatedSplit) 'estimatedSplit': true,
+    if (sharedVisitMinutes != null) 'visitMinutes': sharedVisitMinutes,
     'ride': ride,
     'mission': mission,
     'done': done,
@@ -209,14 +213,32 @@ class Trip {
   final Options options;
   final List<Stop> stops;
   final String id;
+  // A shared snapshot has no precise origin. Use the sender's return leg.
+  final ({int time, int cost})? _sharedReturn;
+  bool get shared => _sharedReturn != null;
+  Trip.snapshot(
+    Options o,
+    this.stops,
+    String token,
+    ({int time, int cost}) home,
+  ) : options = o,
+      id = 'course:$token',
+      _sharedReturn = home;
   int checked = 0;
   String date = '';
   Trip(Options o)
-    : options = o.copy(),
+    : _sharedReturn = null,
+      options = o.copy(),
       stops = [],
       id = DateTime.now().microsecondsSinceEpoch.toString();
   Trip.from(Map j)
-    : options = Options.from(j['options']),
+    : _sharedReturn = j['sharedReturn'] == null
+          ? null
+          : (
+              time: j['sharedReturn'][0] as int,
+              cost: j['sharedReturn'][1] as int,
+            ),
+      options = Options.from(j['options']),
       id = j['id'],
       date = j['date'],
       checked = j['checked'],
@@ -238,6 +260,8 @@ class Trip {
     }
   }
   Map<String, dynamic> toJson() => {
+    if (_sharedReturn != null)
+      'sharedReturn': [_sharedReturn.time, _sharedReturn.cost],
     'options': options,
     'id': id,
     'date': date,
@@ -247,7 +271,7 @@ class Trip {
   Trip copy() => Trip.from(jsonDecode(jsonEncode(this)));
   int get spent => stops.fold(0, (n, s) => n + s.cost);
   ({int time, int cost}) get homeRide =>
-      options.travel(stops.last.spot.point, options.origin);
+      _sharedReturn ?? options.travel(stops.last.spot.point, options.origin);
   int get total => spent + homeRide.cost;
   int get roundTripFare => stops.fold(homeRide.cost, (n, s) => n + s.fare);
   int get placeTotal => stops.fold(0, (n, s) => n + s.placeCost);

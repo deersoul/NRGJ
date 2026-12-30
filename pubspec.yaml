@@ -1,7 +1,7 @@
 name: nrgj
 description: 놀러가자 - 오늘의 랜덤 여행 코스
 publish_to: none
-version: 1.4.0+7
+version: 1.5.0+8
 environment:
   sdk: ^3.8.1
 dependencies:

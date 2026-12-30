@@ -8,6 +8,7 @@ import 'planner.dart';
 import 'place_photo.dart';
 import 'place_detail.dart';
 import 'store.dart';
+import 'share_link.dart';
 
 class TripPage extends StatefulWidget {
   final Journal journal;
@@ -31,7 +32,8 @@ class _TripPageState extends State<TripPage> {
   bool get archive => widget.archive;
   Options get o => trip.options;
   bool get live => o.live;
-  bool get preview => !archive && !active;
+  bool get shared => trip.shared;
+  bool get preview => !archive && !active && !shared;
   bool get arrived => trip.checked == trip.stops.length;
   final scroll = ScrollController();
   @override
@@ -279,7 +281,9 @@ class _TripPageState extends State<TripPage> {
   Widget hero() {
     final sum = trip.total;
     final over = sum > o.budget || trip.finish > o.end;
-    final desc = archive
+    final desc = shared
+        ? '공유받은 코스  ·  ${trip.stops.length}곳'
+        : archive
         ? '${trip.date}  ·  ${trip.checked}곳 방문'
         : active
         ? arrived
@@ -390,11 +394,11 @@ class _TripPageState extends State<TripPage> {
               ),
             ),
           ),
-          if (!archive) ...[
+          if (!archive && !shared) ...[
             gap(11),
             txt('예산 ${won(o.budget)}  ·  ${clock(o.end)}까지 귀가', 13, teal),
           ],
-          if (over) ...[
+          if (!shared && over) ...[
             gap(8),
             txt('입력한 예산 또는 귀가 시간을 넘겼어요.', 14, const Color(0xffb64918)),
           ],
@@ -498,7 +502,7 @@ class _TripPageState extends State<TripPage> {
                   AddressLine(s.spot),
                   gap(8),
                   txt(
-                    '${s.spot.activity} · ${duration(dwell[type])}',
+                    '${s.spot.activity} · ${duration(s.visitMinutes)}',
                     14,
                     ink,
                     FontWeight.w500,
@@ -564,28 +568,34 @@ class _TripPageState extends State<TripPage> {
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
   );
+  void toggleBookmark() {
+    setState(() => j.bookmark(trip));
+    toast(context, j.bookmarked(trip) ? '보관함에 저장했어요.' : '보관함에서 삭제했어요.');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: title(
-          archive
+          shared
+              ? '여행 코스'
+              : archive
               ? '여행 기록'
               : active
               ? '여행 중'
               : o.mode,
         ),
         actions: [
+          IconButton(
+            tooltip: '코스 공유하기',
+            icon: const Icon(Icons.share_outlined, color: teal),
+            onPressed: () => showShareLink(context, trip: trip),
+          ),
           if (preview)
             IconButton(
               tooltip: j.bookmarked(trip) ? '보관함에서 삭제' : '코스 저장',
-              onPressed: () {
-                setState(() => j.bookmark(trip));
-                toast(
-                  context,
-                  j.bookmarked(trip) ? '보관함에 저장했어요.' : '보관함에서 삭제했어요.',
-                );
-              },
+              onPressed: toggleBookmark,
               icon: Icon(
                 j.bookmarked(trip)
                     ? Icons.bookmark_rounded
@@ -664,7 +674,39 @@ class _TripPageState extends State<TripPage> {
           ),
         ],
       ),
-      bottomNavigationBar: archive
+      bottomNavigationBar: shared
+          ? footer(
+              Row(
+                children: [
+                  Expanded(
+                    child: action(
+                      Navigator.canPop(context) ? '목록' : '홈으로',
+                      () {
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        } else {
+                          openAppHome();
+                        }
+                      },
+                      light: true,
+                      icon: Icons.home_outlined,
+                    ),
+                  ),
+                  gap(10),
+                  Expanded(
+                    flex: 2,
+                    child: action(
+                      j.bookmarked(trip) ? '보관함에서 삭제' : '보관함에 저장',
+                      toggleBookmark,
+                      icon: j.bookmarked(trip)
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_outline_rounded,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : archive
           ? null
           : footer(
               active

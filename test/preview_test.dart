@@ -226,14 +226,19 @@ void main() {
       return;
     }
     await photo('home');
-    await t.tap(find.byTooltip('놀러가자 공유하기'));
-    await t.pumpAndSettle();
-    expect(find.text('https://deersoul6662.xyz/NRGJ'), findsOneWidget);
-    await t.tapAt(const Offset(6, 6));
-    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.share_outlined), findsNothing);
     await tap('대중교통');
     expect(Journal(prefs, Planner()).options.vehicle, 1);
     await tap('오늘의 여행 뽑기');
+    await t.tap(find.byTooltip('코스 공유하기'));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<SelectableText>(find.byType(SelectableText)).data,
+      startsWith('https://deersoul6662.xyz/NRGJ/course/'),
+    );
+    await photo('share');
+    await t.tapAt(const Offset(6, 6));
+    await t.pumpAndSettle();
     final fare = find.textContaining('대중교통비 : ').first;
     expect(fare, findsOneWidget);
     await t.tap(fare);

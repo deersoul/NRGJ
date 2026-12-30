@@ -1,4 +1,8 @@
-# 놀러가자 1.4.0
+# 놀러가자 1.5.0
+
+**[Android APK 다운로드](https://github.com/deersoul/NRGJ/releases/download/v1.5.0/NRGJ-1.5.0.apk)** · [웹에서 바로 실행](https://deersoul6662.xyz/NRGJ) · [릴리스 정보와 파일 검증](https://github.com/deersoul/NRGJ/releases/tag/v1.5.0)
+
+Android 6.0 이상에서 사용할 수 있습니다. 1.5.0부터 전용 키로 서명합니다. 이전 디버그 서명 APK는 덮어쓸 수 없으며, 기존 앱을 삭제하면 기기에 저장한 코스와 여행 기록도 삭제됩니다.
 
 Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건과 코스는 현재 기기 또는 브라우저에 저장합니다.
 
@@ -13,7 +17,15 @@ Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건�
 5. 스피커 버튼으로 배경음악을 켜고 끕니다. 첫 실행은 꺼짐입니다. 웹에서는 재방문 시 첫 화면 터치 후 재생합니다.
 6. 코스는 북마크로 보관하고, 여행은 종료 시 확인한 장소만 기록합니다. 기록 삭제 시 해당 여행에서만 방문한 장소는 다시 추천될 수 있습니다.
 
-7. 홈 상단 공유 버튼에서 앱 링크를 복사하거나 기기의 공유 창을 엽니다. 링크에는 출발 위치나 개인 여행 정보가 들어가지 않습니다. 공유와 복사에는 기본 주소 [놀러가자](https://deersoul6662.xyz/NRGJ)를 사용합니다. 기존 `/NRGJ/share` 링크도 계속 열립니다. 두 주소 모두 리디렉션 없이 첫 HTML 응답에 Open Graph 태그와 800×400 이미지 `web/trip-card-v2.png`의 주소를 제공합니다. 공유용 카드는 `flutter test tool/share_card.dart`로 다시 렌더링할 수 있습니다.
+## 카카오톡으로 코스 공유하기
+
+1. 뽑은 코스나 보관함, 진행 중인 여행, 여행 기록에서 **코스 화면**을 엽니다.
+2. 오른쪽 위 **코스 공유하기**를 누르고 장소와 비용을 확인합니다. **공유하기**에서 카카오톡을 선택하거나 **링크 복사**를 눌러 채팅방에 붙여 넣습니다.
+3. 상대방이 링크를 누르면 앱 설치나 위치 권한 없이 웹에서 같은 순서의 장소, 도착·귀가 시각, 이동 수단, 인원과 구간별 비용을 확인할 수 있습니다. **보관함에 저장**을 누르면 해당 브라우저에 저장됩니다.
+
+링크를 가진 누구나 출발 도시와 위 정보를 볼 수 있습니다. 정확한 출발 좌표, 출발지 상세 이름, 예산, 방문 확인 내역은 담지 않습니다. 링크에는 공유 시점까지 뽑힌 일정이 들어갑니다. 이후 변경한 코스를 보내려면 새 링크를 공유하세요. 링크가 잘렸거나 해당 장소가 목록에서 삭제되면 새 코스를 임의로 뽑지 않고 안내 문구를 표시합니다.
+
+기본 주소와 기존 `/NRGJ/share`는 앱을 소개합니다. `/NRGJ/course/…` 링크는 코스 전용 이미지와 방문지 수, 시각, 이동 수단, 인원이 담긴 미리보기를 제공합니다. 공유 카드는 `flutter test tool/share_card.dart`로 다시 생성합니다.
 
 시·군·구 경계는 국가공간정보포털(V-World), 공공데이터포털의 2023년 7월 자료를 가공한 [KnellBalm/kr-admin-geojson](https://github.com/KnellBalm/kr-admin-geojson)의 `sig.geojson`을 사용합니다. `python tool/city_boundaries.py`로 기기 내 판별용 `assets/cities.json`을 생성합니다. 단순화된 경계와 위치 오차로 경계 인근에서 다른 도시가 표시될 수 있습니다.
 
@@ -94,13 +106,13 @@ flutter build apk --release --dart-define=TOUR_SERVER=https://<PROJECT_REF>.supa
 
 - flutter pub get
 - python -X utf8 tool/test_sync_tour.py
-- node --test tool/test_proxy.mjs
+- node --test tool/test_proxy.mjs tool/test_share.mjs
 - flutter analyze
 - flutter test
 - flutter run -d chrome
 - flutter build web --release --no-web-resources-cdn --pwa-strategy=none
 
-현재 PC의 JDK 17 경로를 android/gradle.properties에 지정했습니다. 다른 환경에서는 org.gradle.java.home을 해당 JDK 경로로 변경하거나 호환되는 JDK를 사용 중이면 해당 줄을 제거하세요. Android 패키지는 com.deershop.nrgj입니다. 테스트용 APK는 디버그 키로 서명합니다. 스토어 배포 전 별도 서명 설정이 필요합니다. iOS는 macOS에서 별도 빌드와 검증이 필요합니다.
+현재 PC의 JDK 17 경로를 android/gradle.properties에 지정했습니다. 다른 환경에서는 org.gradle.java.home을 해당 JDK 경로로 변경하거나 호환되는 JDK를 사용 중이면 해당 줄을 제거하세요. Android 패키지는 com.deershop.nrgj입니다. 배포용 APK를 만들 때는 `android/key.properties`에 `storeFile`(android 디렉터리 기준 경로), `storePassword`, `keyAlias`, `keyPassword`를 설정하세요. 서명 파일과 비밀번호는 저장소에 넣지 말고 다음 업데이트를 위해 별도로 백업하세요. 서명 설정이 없으면 릴리스에 디버그 키를 사용하지 않습니다. iOS는 macOS에서 별도 빌드와 검증이 필요합니다.
 
 ## 디자인과 오디오
 
