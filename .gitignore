@@ -56,3 +56,5 @@ app.*.map.json
 
 __pycache__/
 /assets/tour.json.tmp
+/supabase/.temp/
+/supabase/.branches/

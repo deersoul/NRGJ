@@ -20,16 +20,6 @@ class _PlacePhotoState extends State<PlacePhoto> {
   bool get full => widget.fullScreen != null;
   bool zoomed = false;
   bool failed = false;
-  int revision = TourDetails.revision;
-  @override
-  void didUpdateWidget(PlacePhoto oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!full && revision != TourDetails.revision) {
-      revision = TourDetails.revision;
-      load();
-    }
-  }
-
   int attempts = 0;
   @override
   void initState() {
@@ -47,7 +37,7 @@ class _PlacePhotoState extends State<PlacePhoto> {
         });
       }
     } catch (_) {
-      if (mounted && !TourDetails.needsKey) setState(() => failed = true);
+      if (mounted) setState(() => failed = true);
     }
   }
 

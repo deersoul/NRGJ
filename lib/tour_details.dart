@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,24 +125,47 @@ class VisitInfo {
 }
 
 class TourDetails {
-  static const keys = FlutterSecureStorage();
-  static const _name = 'tour.key';
-  static const _server = String.fromEnvironment('TOUR_SERVER');
-  static bool get personal => !kIsWeb && _server.isEmpty;
-  static String? _key;
-  static bool get needsKey => personal && _key == null;
+  // Only the public proxy address is bundled. The web preview uses its own origin.
+  static const _server = String.fromEnvironment(
+    'TOUR_SERVER',
+    defaultValue: kIsWeb
+        ? ''
+        : 'https://nuzdsrqrppvwmwdavudu.supabase.co/functions/v1/nrgj-tour',
+  );
+
+  // The app only needs a public base URL. A backend may live under a path
+  // prefix, e.g. /functions/v1/nrgj-tour on Supabase.
+  static Uri endpoint(String id, String part, {String server = _server}) {
+    final root = server.isEmpty && kIsWeb ? Uri.base.origin : server;
+    final base = Uri.parse(root);
+    if (!RegExp(r'^\d+$').hasMatch(id) ||
+        !const {'common', 'images', 'intro'}.contains(part) ||
+        base.host.isEmpty ||
+        base.userInfo.isNotEmpty ||
+        base.hasQuery ||
+        base.hasFragment ||
+        (base.scheme != 'https' &&
+            !(base.scheme == 'http' &&
+                const {'localhost', '127.0.0.1', '::1'}.contains(base.host)))) {
+      throw StateError('Invalid place service endpoint');
+    }
+    return base.replace(
+      pathSegments: [
+        ...base.pathSegments.where((p) => p.isNotEmpty),
+        'api',
+        'places',
+        id,
+        part,
+      ],
+    );
+  }
+
   static final _pending = <String, Future<List<Fields>>>{};
   static final _cache = <String, List<dynamic>>{};
   static SharedPreferences? _prefs;
   static bool get enabled => _prefs != null;
-  static int revision = 0;
   static Future<void> init(SharedPreferences prefs) async {
     _prefs = prefs;
-    if (personal) {
-      try {
-        _key = await keys.read(key: _name);
-      } catch (_) {}
-    }
     try {
       final saved =
           jsonDecode(prefs.getString('tour.details.v1') ?? '{}') as Map;
@@ -160,19 +182,6 @@ class TourDetails {
     }
   }
 
-  static Future<void> setKey(String? key) async {
-    if (!personal) return;
-    if (key == null) {
-      await keys.delete(key: _name);
-    } else {
-      key = Uri.decodeComponent(key.trim());
-      if (key.isEmpty) throw const FormatException();
-      await keys.write(key: _name, value: key);
-    }
-    _key = key;
-    revision++;
-  }
-
   static Future<List<Fields>> _load(Spot spot, String part) async {
     final id = spot.tourId;
     if (id == null || !enabled) return [];
@@ -182,7 +191,6 @@ class TourDetails {
         DateTime.now().millisecondsSinceEpoch - entry[0] < 86400000) {
       return (entry[1] as List).cast<Fields>();
     }
-    if (needsKey) throw StateError('TourAPI key required');
     return _pending.putIfAbsent(key, () async {
       try {
         final rows = await _fetch(spot, part);
@@ -202,44 +210,17 @@ class TourDetails {
   }
 
   static Future<List<Fields>> _fetch(Spot spot, String part) async {
-    final endpoint = switch (part) {
-      'images' => 'detailImage2',
-      'intro' => 'detailIntro2',
-      _ => 'detailCommon2',
-    };
-    final path = '/api/places/${spot.tourId}/$part';
-    final uri = personal
-        ? Uri.https('apis.data.go.kr', '/B551011/KorService2/$endpoint', {
-            'serviceKey': _key!,
-            'MobileOS': 'ETC',
-            'MobileApp': 'NRGJ',
-            '_type': 'json',
-            'numOfRows': '500',
-            'pageNo': '1',
-            'contentId': spot.tourId!,
-            if (part == 'images') 'imageYN': 'Y',
-            if (part == 'intro')
-              'contentTypeId': const [
-                '12',
-                '39',
-                '39',
-                '14',
-                '12',
-                '38',
-              ][spot.type],
-          })
-        : (_server.isEmpty ? Uri.base : Uri.parse(_server)).resolve(path);
+    final uri = endpoint(spot.tourId!, part);
     final client = http.Client();
     try {
       final request = http.Request('GET', uri)..followRedirects = false;
-      if (!personal) request.headers['X-NRGJ'] = '1';
+      request.headers['X-NRGJ'] = '1';
       final resp = await client
           .send(request)
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 12));
       if (resp.statusCode != 200) throw const FormatException();
-      final data = jsonDecode(utf8.decode(resp.bodyBytes));
-      final body = personal ? data['response']['body'] : data;
+      final body = jsonDecode(utf8.decode(resp.bodyBytes));
       if (body is! Map || body['totalCount'] == null) {
         throw const FormatException();
       }

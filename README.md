@@ -1,4 +1,4 @@
-# 놀러가자 1.3.0
+# 놀러가자 1.3.1
 
 Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건과 코스는 현재 기기 또는 브라우저에 저장합니다.
 
@@ -25,7 +25,7 @@ Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건�
 - 장소 이름 또는 **상세 정보**를 누르면 설명, 영업시간 또는 이용시간, 휴무일, 주차 정보, 문의처가 표시됩니다. 원본에 없는 항목은 정보 없음으로 표시합니다. 지도와 주소 복사도 사용할 수 있습니다.
 - 대표 사진과 추가 사진은 손으로 넘기거나 좌우 버튼을 눌러 확인합니다. 사진을 누르면 전체 화면으로 볼 수 있습니다.
 - [한국관광공사 국문 관광정보 서비스](https://www.data.go.kr/data/15101578/openapi.do)의 detailImage2에서 추가 사진을, detailCommon2와 detailIntro2에서 방문 정보를 받습니다. 사진 목록은 코스 카드를 열 때, 소개 정보는 상세 화면을 열 때 요청합니다. 최근 응답 120건을 기기에 최대 24시간 보관합니다. API 이용량이나 연결 상태에 따라 일부 정보가 표시되지 않을 수 있습니다.
-- 웹에서는 아래 로컬 서버가 인증키를 관리합니다. Android 개인 테스트용 APK는 홈의 **이용 안내 → TourAPI 연결 관리** 또는 상세 화면에서 본인의 인증키를 한 번 입력합니다. 키는 기기 보안 저장소에 저장하며 같은 메뉴에서 삭제할 수 있습니다. 서버를 따로 운영할 때는 빌드 시 `--dart-define=TOUR_SERVER=https://example.org`로 동일한 API를 제공하는 서버를 지정할 수 있습니다. 로컬 미리보기 서버는 외부 배포용이 아닙니다.
+- 사용자는 별도 가입이나 인증키 입력 없이 이용합니다. 앱은 장소 ID와 조회할 항목만 서버에 보냅니다. 운영자 인증키는 서버에서 관리합니다. 사용자가 여행 중 선택한 좌표, 경로와 예산은 상세 정보 조회에 보내지 않습니다.
 
 
 - 사진이 있는 24,989곳은 코스, 여행 중, 보관한 코스와 기록 상세에서 대표 사진을 표시합니다. 사진을 누르면 확대할 수 있습니다. 전체 일정이나 추천 순서는 사진 유무에 영향을 받지 않습니다.
@@ -39,7 +39,7 @@ Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건�
 2. 프로젝트 루트에서 Python 3으로 `python tool/sync_tour.py --check`를 실행해 음식점 목록에 대한 접근을 확인합니다.
 3. `python tool/sync_tour.py`로 KorService2의 법정동 시·군·구 목록, 분류체계와 관광지·문화시설·쇼핑·음식점 목록을 페이지 단위로 내려받습니다. 응답에서 주소와 좌표가 있는 장소만 추출합니다. 음식점 중 카페는 분류와 상호명을 활용하여 판별합니다. 주점과 일반 사후면세점, 이름과 주소가 일치하는 중복 항목 등은 제외합니다.
 4. 성공하면 assets/tour.json을 교체합니다. 두 가지 코스 추천 방식 모두 새 목록을 사용합니다. 목록이 빈 배열일 때만 이전의 기본 목록으로 돌아갑니다. 기존 저장 코스는 계속 확인할 수 있습니다.
-5. 변경된 목록을 적용하려면 앱을 다시 빌드합니다. 사용자 위치나 인증키는 외부 서버에서 관리하지 않습니다. 기본 장소 목록은 빌드 시점 기준이며 추가 사진과 이용 정보는 별도로 조회합니다.
+5. 변경된 목록을 적용하려면 앱을 다시 빌드합니다. 장소 목록이 바뀌면 서버용 ID 목록도 함께 갱신하고 함수를 다시 배포합니다. 기본 장소 목록은 빌드 시점 기준이며 추가 사진과 이용 정보는 별도로 조회합니다.
 
 주소는 코스 카드나 도착 확인 화면에서 눌러 복사합니다. 기본 목록의 공원, 거리 등은 대표 주소나 동 단위로 표시합니다. TourAPI 매장의 주소는 addr1과 addr2를 결합합니다.
 
@@ -55,14 +55,27 @@ python -X utf8 tool/serve.py
 
 [로컬 웹 열기](http://127.0.0.1:8732/) · 장소 목록을 갱신하면 다시 빌드하고 서버를 재시작합니다.
 
+## Android용 장소 정보 서버
+
+- Android 앱은 기본적으로 `nrgj-tour` 전용 HTTPS 함수에 연결합니다. `flutter build apk --release`로 빌드하면 별도 설정 없이 동작합니다. 다른 서버를 쓰려면 빌드에 공개 서버 주소만 전달합니다. TourAPI 인증키를 Flutter 빌드 옵션, 번들, Git에 넣지 마세요.
+- Supabase Edge Function 코드는 `supabase/functions/nrgj-tour`에 있습니다. 운영자가 선택한 프로젝트의 비밀 환경변수 `NRGJ_TOUR_API_KEY`에 공공데이터포털의 디코딩 키를 저장합니다. 프로젝트를 공유하면 해당 프로젝트의 다른 서버 함수에서도 비밀 환경변수에 접근할 수 있습니다.
+- 서버는 카탈로그에 등록된 장소의 추가 이미지, 설명, 이용 정보만 조회합니다. 로그인 없는 공개 조회용이며 요청 헤더는 사용자 인증 수단이 아닙니다. 같은 실행 인스턴스의 중복 조회를 합치고 최대 500건을 24시간 재사용합니다. 요청 제한도 인스턴스 단위로 동작하며, 총 호출 한도는 운영자의 TourAPI 계정에 적용됩니다.
+- 공유 프로젝트에서 배포할 때는 아래처럼 함수 이름을 지정합니다. 기존 함수나 데이터베이스를 변경할 필요가 없습니다. [Supabase의 비밀키 변경 동작](https://supabase.com/kb/troubleshooting/edge-function-versions-increment-across-all-functions-after-updating-secrets-cabff3)에 따라 비밀 환경변수를 갱신하면 프로젝트의 다른 함수도 버전이 증가하고 다음 호출 시 초기화됩니다. 일반 코드 배포 시에는 키를 다시 설정할 필요가 없습니다.
+- 웹 미리보기는 같은 출처의 로컬 서버를 사용합니다. `tool/serve.py`는 로컬 테스트 전용입니다.
+
+```powershell
+supabase functions deploy nrgj-tour --project-ref <PROJECT_REF> --use-api --no-verify-jwt
+flutter build apk --release --dart-define=TOUR_SERVER=https://<PROJECT_REF>.supabase.co/functions/v1/nrgj-tour
+```
+
 ## 개발
 
 - flutter pub get
 - python -X utf8 tool/test_sync_tour.py
+- node --test tool/test_proxy.mjs
 - flutter analyze
 - flutter test
 - flutter run -d chrome
-- flutter build apk --release
 - flutter build web --release --no-web-resources-cdn --pwa-strategy=none
 
 현재 PC의 JDK 17 경로를 android/gradle.properties에 지정했습니다. 다른 환경에서는 org.gradle.java.home을 해당 JDK 경로로 변경하거나 호환되는 JDK를 사용 중이면 해당 줄을 제거하세요. Android 패키지는 com.deershop.nrgj입니다. 테스트용 APK는 디버그 키로 서명합니다. 스토어 배포 전 별도 서명 설정이 필요합니다. iOS는 macOS에서 별도 빌드와 검증이 필요합니다.

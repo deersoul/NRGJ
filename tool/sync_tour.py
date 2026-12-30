@@ -234,6 +234,17 @@ def download(api, areas=None, grouped=None):
     return list(places.values())
 
 
+def save_place_types(places):
+    """Only IDs and their API content types are needed by the mobile proxy."""
+    by_type = defaultdict(list)
+    for row in places:
+        by_type[(12,39,39,14,12,38)[row[3]]].append(int(row[0]))
+    target = ROOT / "supabase/functions/nrgj-tour/places.json"
+    target.parent.mkdir(exist_ok=True, parents=True)
+    target.write_text(json.dumps({k:sorted(v) for k,v in by_type.items()},
+                                 sort_keys=True, separators=(",", ":"))+"\n", encoding="utf-8")
+
+
 def save_catalog(api):
     grouped=defaultdict(list)
     areas=districts(api)
@@ -255,6 +266,7 @@ def save_catalog(api):
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(data, encoding="utf-8")
     tmp.replace(OUT)
+    save_place_types(places)
     print(f"Updated {len(places)} places and {len(locations)} departure areas.")
     print(f"Places with TourAPI photos: {sum(len(p) > 7 for p in places)}")
 

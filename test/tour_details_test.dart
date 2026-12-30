@@ -3,6 +3,38 @@ import 'package:nrgj/catalog.dart';
 import 'package:nrgj/tour_details.dart';
 
 void main() {
+  test('Android defaults to the dedicated HTTPS function without a login', () {
+    final uri = TourDetails.endpoint('2874141', 'images');
+    expect(uri.scheme, 'https');
+    expect(uri.path, '/functions/v1/nrgj-tour/api/places/2874141/images');
+    expect(uri.host, endsWith('.supabase.co'));
+    expect(uri.hasQuery, isFalse);
+    expect(uri.userInfo, isEmpty);
+  });
+  test(
+    'mobile requests preserve the public backend path with no credential',
+    () {
+      const base = 'https://example.org/functions/v1/nrgj-tour/';
+      final uri = TourDetails.endpoint('123', 'intro', server: base);
+      expect(uri.toString(), '${base}api/places/123/intro');
+      expect(uri.query, isEmpty);
+      expect(uri.userInfo, isEmpty);
+      for (final value in [
+        'http://example.org',
+        'https://example.org/?token=x',
+        'https://user:pass@example.org',
+      ]) {
+        expect(
+          () => TourDetails.endpoint('123', 'intro', server: value),
+          throwsStateError,
+        );
+      }
+      expect(
+        () => TourDetails.endpoint('123', '../other', server: base),
+        throwsStateError,
+      );
+    },
+  );
   test('weekday and weekend hours are displayed on separate lines', () {
     final data = VisitInfo.parse({}, {
       'opentimefood': '[평일]- 06:00~20:30- 마지막 주문 20:00[주말]- 07:00~19:30',

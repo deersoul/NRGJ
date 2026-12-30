@@ -4,69 +4,6 @@ import 'design.dart';
 import 'place_photo.dart';
 import 'tour_details.dart';
 
-Future<bool> configureTour(BuildContext context) async {
-  var input = '';
-  final result = await showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: title('TourAPI 연결'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            txt(
-              '한국관광공사 국문 관광정보 서비스 인증키를 한 번 등록하면 추가 사진과 상세 정보를 볼 수 있어요. 키는 기기에 안전하게 저장하고 공공데이터포털 조회에만 사용해요.',
-              14,
-              muted,
-            ),
-            gap(14),
-            TextField(
-              onChanged: (value) => input = value.trim(),
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: const InputDecoration(
-                labelText: '개인 인증키',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        if (!TourDetails.needsKey)
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, ''),
-            child: const Text('키 삭제'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('취소'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (input.isNotEmpty) {
-              Navigator.pop(ctx, input);
-            }
-          },
-          child: const Text('저장'),
-        ),
-      ],
-    ),
-  );
-  if (result == null) return false;
-  try {
-    await TourDetails.setKey(result.isEmpty ? null : result);
-    if (context.mounted) {
-      toast(context, result.isEmpty ? '저장한 인증키를 지웠어요.' : '인증키를 이 기기에 저장했어요.');
-    }
-    return true;
-  } catch (_) {
-    if (context.mounted) toast(context, '저장할 수 없어요. 인증키를 다시 확인해 주세요.');
-    return false;
-  }
-}
-
 class PlaceDetail extends StatefulWidget {
   final Spot spot;
   final Widget address;
@@ -145,30 +82,10 @@ class _PlaceDetailState extends State<PlaceDetail> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (data.partial) ...[
-                      txt(
-                        TourDetails.needsKey
-                            ? '추가 사진과 상세 정보를 보려면 인증키를 등록해 주세요.'
-                            : '일부 정보를 불러오지 못했어요. 인터넷 연결과 TourAPI 이용 한도를 확인해 주세요.',
-                        14,
-                        muted,
-                      ),
-                      Wrap(
-                        children: [
-                          if (TourDetails.personal)
-                            TextButton(
-                              onPressed: () async {
-                                if (await configureTour(context) && mounted) {
-                                  refresh();
-                                }
-                              },
-                              child: const Text('TourAPI 연결'),
-                            ),
-                          if (!TourDetails.needsKey)
-                            TextButton(
-                              onPressed: refresh,
-                              child: const Text('다시 시도'),
-                            ),
-                        ],
+                      txt('일부 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 14, muted),
+                      TextButton(
+                        onPressed: refresh,
+                        child: const Text('다시 시도'),
                       ),
                     ],
                     gap(10),

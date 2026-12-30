@@ -11,7 +11,6 @@ import 'planner.dart';
 import 'store.dart';
 import 'trip_page.dart';
 import 'tour_details.dart';
-import 'place_detail.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -259,22 +258,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
           gap(8),
           txt(
-            '위치는 요청할 때만 확인해요. 선택한 출발 좌표와 여행 기록은 이 기기에 저장해요.  v1.3.0',
+            '위치는 요청할 때만 확인해요. 선택한 출발 좌표와 여행 기록은 이 기기에 저장해요.  v1.3.1',
             13,
             muted,
           ),
           gap(8),
-          if (TourDetails.personal)
-            TextButton(
-              onPressed: () => configureTour(ctx),
-              child: const Text('TourAPI 연결 관리'),
-            ),
           txt('글꼴  Pretendard · Jua   /   음악  Coast Drive', 13, muted),
           TextButton(
             onPressed: () => showLicensePage(
               context: ctx,
               applicationName: '놀러가자',
-              applicationVersion: '1.3.0',
+              applicationVersion: '1.3.1',
             ),
             child: const Text('글꼴 및 오픈소스 라이선스'),
           ),
