@@ -1,6 +1,6 @@
-# 놀러가자 1.6.1 (빌드 13)
+# 놀러가자 1.6.2 (빌드 14)
 
-**[Android APK 다운로드](https://github.com/deersoul/NRGJ/releases/download/v1.6.1/NRGJ-1.6.1.apk)** · [웹에서 바로 실행](https://deersoul6662.xyz/NRGJ) · [릴리스 정보와 파일 검증](https://github.com/deersoul/NRGJ/releases/tag/v1.6.1)
+**[Android APK 다운로드](https://github.com/deersoul/NRGJ/releases/download/v1.6.2/NRGJ-1.6.2.apk)** · [웹에서 바로 실행](https://deersoul6662.xyz/NRGJ) · [릴리스 정보와 파일 검증](https://github.com/deersoul/NRGJ/releases/tag/v1.6.2)
 
 [개인정보처리방침](https://deersoul6662.xyz/NRGJ/privacy/) · [텍스트 원문](https://deersoul6662.xyz/NRGJ/privacy/policy.txt)
 
@@ -8,11 +8,19 @@
 
 Flutter로 만든 국내 당일치기 여행 뽑기 앱입니다. 여행 조건과 코스는 현재 기기 또는 브라우저에 저장합니다.
 
-## 1.6.1 변경 사항
+## 1.6.2 변경 사항
 
-- Android 앱 아이콘을 주황색 캠핑카로 바꿨습니다.
-- Google Play 자동 보호의 최소 버전 요건에 맞춰 Android 최소 SDK를 23에서 24로 올렸습니다.
-- 1.5.0부터 배포한 GitHub APK와 같은 키로 서명했습니다. 지원 기기에서는 기존 앱을 삭제하지 않고 업데이트할 수 있습니다. 이전 디버그 서명 APK는 덮어쓸 수 없으며, 앱을 삭제하면 저장한 코스와 여행 기록도 삭제됩니다.
+- Android 앱을 새로 실행하면 캠핑카 인트로가 2초간 나타납니다. 이때 여행지 목록과 저장한 기록을 불러옵니다. 기기에서 자료를 읽는 데 시간이 더 걸리면 준비가 끝난 뒤 홈이 열립니다.
+- 메인 화면에서 뒤로 가기를 한 번 누르면 하단에 종료 안내가 표시됩니다. 2초 안에 한 번 더 누르면 앱이 종료됩니다. 여행 조건이나 장소 상세 화면에서는 한 번만 눌러 이전 화면으로 돌아갑니다.
+- 웹에서는 기존처럼 인트로 없이 홈이나 공유받은 여행 코스를 바로 열 수 있습니다.
+
+| 캠핑카 인트로 | 뒤로 가기 종료 안내 |
+|:---:|:---:|
+| <img src="docs/screenshots/intro.png" width="240" alt="캠핑카와 놀러가자 로고가 있는 시작 화면"> | <img src="docs/screenshots/exit.png" width="240" alt="메인 화면 하단에 표시된 종료 안내"> |
+
+### Android 업데이트 안내
+
+1.5.0부터 배포한 GitHub APK와 같은 키로 서명했습니다. 지원 기기에서는 기존 앱을 삭제하지 않고 업데이트할 수 있습니다. 이전 디버그 서명 APK는 덮어쓸 수 없으며, 앱을 삭제하면 저장한 코스와 여행 기록도 삭제됩니다.
 
 ![코스 사진과 장소 상세 화면](preview/visit.png)
 
