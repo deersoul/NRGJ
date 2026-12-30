@@ -241,6 +241,15 @@ class TourDetails {
 
   static Future<List<TourPhoto>> photos(Spot spot) async =>
       gallery(spot, await _load(spot, 'images'));
+  static Future<String> phone(Spot spot) async {
+    try {
+      final intro = (await _load(spot, 'intro')).firstOrNull;
+      return intro == null ? '' : VisitInfo.parse({}, intro).phone;
+    } catch (_) {
+      return '';
+    }
+  }
+
   static Future<VisitInfo> info(Spot spot) async {
     bool partial = false;
     Future<Fields> one(String part) async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
@@ -222,10 +223,60 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (result == 'edit') edit();
   }
 
-  void draw() {
-    final trip = j.planner.draw(o, j.visited);
+  bool drawing = false;
+  Future<void> draw() async {
+    if (drawing) return;
+    final previous = j.active;
+    if (o.live && previous != null) {
+      if (!previous.options.live || previous.checked != 0) {
+        toast(context, '진행 중인 여행을 먼저 마쳐 주세요.');
+        await open(previous, active: true);
+        return;
+      }
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: title('첫 장소를 새로 뽑을까요?'),
+          content: txt(
+            '새로 뽑으면 자동 저장된 ‘${previous.stops.first.spot.name}’ 대신 새 장소로 이어가요.',
+            15,
+            muted,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('이어가기'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('새로 뽑기'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || replace == null) return;
+      if (!replace) {
+        await open(previous, active: true);
+        return;
+      }
+    }
+    final trip = j.planner.draw(
+      o,
+      j.visited,
+      previous: o.live ? previous : null,
+    );
     if (trip != null) {
-      open(trip);
+      if (trip.options.live) {
+        setState(() => drawing = true);
+        final saved = await j.saveFirst(trip, replacing: previous);
+        if (!mounted) return;
+        setState(() => drawing = false);
+        if (!saved) {
+          toast(context, '첫 장소를 저장하지 못했어요. 다시 시도해 주세요.');
+          return;
+        }
+      }
+      open(trip, active: trip.options.live);
       return;
     }
     showDialog(
@@ -280,7 +331,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           txt('도착할 때마다', 16, teal),
           gap(5),
           txt(
-            '첫 장소에 도착하면 아래의 ‘도착 완료 · 다음 장소 뽑기’를 누르세요. 예정 시각과 예상 비용으로 기록해요. 실제 시간과 지출을 입력하거나 GPS를 확인하려면 ‘시간·비용 수정’을 누르세요.',
+            '첫 장소부터 자동 저장해요. 앱을 다시 열면 홈의 ‘첫 장소 이어가기’를 누르세요. 첫 장소에 도착하면 아래의 ‘도착 완료 · 다음 장소 뽑기’를 누르세요. 예정 시각과 예상 비용으로 기록해요. 실제 시간과 지출을 입력하거나 GPS를 확인하려면 ‘시간·비용 수정’을 누르세요.',
             15,
             muted,
           ),
@@ -303,14 +354,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           gap(18),
           txt(
             hasTourData
-                ? '관광정보와 사진 출처 · 한국관광공사 TourAPI (국문 관광정보 서비스)\n사진이 등록된 장소는 인터넷 연결 시 사진을 볼 수 있어요. 사진을 옆으로 넘겨 보세요. 장소 이름을 누르면 설명과 영업시간, 휴무일, 주차 정보를 볼 수 있어요.\n맛집·카페는 등록 업종으로 구분하며, 평점이나 현재 영업 여부는 반영하지 않아요.'
+                ? '관광정보와 사진 출처 · 한국관광공사 TourAPI (국문 관광정보 서비스)\n사진이 등록된 장소는 인터넷 연결 시 사진을 볼 수 있어요. 사진을 옆으로 넘겨 보세요. 전화번호 옆 ‘전화 걸기’를 누르면 전화 앱이 열려요. 장소 이름을 누르면 설명과 영업시간, 휴무일, 주차 정보를 볼 수 있어요.\n맛집·카페는 등록 업종으로 구분하며, 평점이나 현재 영업 여부는 반영하지 않아요.'
                 : '기본 장소 목록을 사용 중이에요. 거리와 공원 등은 대표 주소로 안내해요.',
             13,
             muted,
           ),
           gap(8),
           txt(
-            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.5.2',
+            '처음에는 위치 권한을 받아 기기에서 출발 도시를 찾고 도시 이름만 저장해요. 다음부터는 마지막 출발지로 시작해요. 직접 선택한 GPS 좌표와 여행 기록은 이 기기에 저장해요.  v1.6.0',
             13,
             muted,
           ),
@@ -322,11 +373,43 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
           gap(8),
           txt('글꼴  Pretendard · Jua   /   음악  Coast Drive', 13, muted),
+          TextButton.icon(
+            icon: const Icon(Icons.privacy_tip_outlined),
+            label: const Text('개인정보처리방침'),
+            onPressed: () async {
+              final policy = Uri.parse(
+                'https://deersoul6662.xyz/NRGJ/privacy/',
+              );
+              try {
+                if (await launchUrl(
+                  policy,
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  return;
+                }
+              } catch (_) {}
+              if (ctx.mounted) {
+                await showDialog<void>(
+                  context: ctx,
+                  builder: (dialog) => AlertDialog(
+                    title: title('개인정보처리방침'),
+                    content: SelectableText(policy.toString()),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialog),
+                        child: const Text('확인'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+            },
+          ),
           TextButton(
             onPressed: () => showLicensePage(
               context: ctx,
               applicationName: '놀러가자',
-              applicationVersion: '1.5.2',
+              applicationVersion: '1.6.0',
             ),
             child: const Text('글꼴 및 오픈소스 라이선스'),
           ),
@@ -490,7 +573,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ],
   );
   Widget resume() => action(
-    '진행 중인 여행 이어가기',
+    j.active!.options.live && j.active!.checked == 0
+        ? '첫 장소 이어가기'
+        : '진행 중인 여행 이어가기',
     () => open(j.active!, active: true),
     icon: Icons.near_me_rounded,
     light: true,
@@ -629,7 +714,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               padding: const EdgeInsets.fromLTRB(20, 9, 20, 12),
               child: action(
                 '오늘의 여행 뽑기',
-                j.needsOrigin ? null : draw,
+                j.needsOrigin || drawing ? null : draw,
                 icon: Icons.casino_rounded,
               ),
             ),

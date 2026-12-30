@@ -49,6 +49,27 @@ class Journal {
     persist();
   }
 
+  // Keep the unvisited stop separate from bookmarks and visit history.
+  Future<bool> saveFirst(Trip trip, {Trip? replacing}) async {
+    if (!trip.options.live ||
+        trip.shared ||
+        trip.checked != 0 ||
+        trip.stops.length != 1 ||
+        active != replacing ||
+        (replacing != null &&
+            (!replacing.options.live || replacing.checked != 0))) {
+      return false;
+    }
+    active = trip;
+    try {
+      if (await persist()) return true;
+    } catch (_) {
+      // Keep the previous trip available if the new one could not be saved.
+    }
+    active = replacing;
+    return false;
+  }
+
   void closeTrip() {
     final t = active!;
     t.stops.removeRange(t.checked, t.stops.length);

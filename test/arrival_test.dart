@@ -58,6 +58,41 @@ void main() {
     );
     expect(find.text('여행 시작'), findsNothing);
   });
+  testWidgets('a fresh Journal resumes the last reroll before check-in', (
+    t,
+  ) async {
+    expect(await journal.saveFirst(trip), isTrue);
+    final restored = Journal(journal.prefs, Planner(Random(14)));
+    expect(restored.active!.signature, trip.signature);
+    expect(restored.visited, isEmpty);
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: TripPage(
+          restored,
+          restored.active!,
+          archive: false,
+          active: true,
+        ),
+      ),
+    );
+    expect(find.text('여행 시작'), findsNothing);
+    await t.tap(find.text('다시 뽑기'));
+    await t.pumpAndSettle();
+    final reopened = Journal(journal.prefs, Planner());
+    expect(reopened.active!.signature, isNot(trip.signature));
+    expect(reopened.active!.signature, restored.active!.signature);
+    expect(reopened.active!.checked, 0);
+    expect(reopened.saved, isEmpty);
+    expect(await reopened.saveFirst(trip), isFalse);
+    reopened.closeTrip();
+    final ended = Journal(journal.prefs, Planner());
+    expect(ended.active, isNull);
+    expect(ended.history, isEmpty);
+  });
+
   testWidgets('double tapping does not check in at the next destination', (
     t,
   ) async {

@@ -8,6 +8,7 @@ import 'options.dart';
 import 'planner.dart';
 import 'place_photo.dart';
 import 'place_detail.dart';
+import 'place_phone.dart';
 import 'store.dart';
 import 'share_link.dart';
 
@@ -34,7 +35,9 @@ class _TripPageState extends State<TripPage> {
   Options get o => trip.options;
   bool get live => o.live;
   bool get shared => trip.shared;
-  bool get preview => !archive && !active && !shared;
+  bool get firstStop => active && live && trip.checked == 0;
+  bool get preview => !archive && !shared && (!active || firstStop);
+  bool saving = false;
   bool get arrived => trip.checked == trip.stops.length;
   final scroll = ScrollController();
   @override
@@ -75,18 +78,30 @@ class _TripPageState extends State<TripPage> {
     j.persist();
   }
 
-  void reroll() {
+  Future<void> reroll() async {
+    if (saving) return;
     final t = j.planner.draw(o, j.visited, previous: trip);
     if (t == null) {
       toast(context, '다른 코스가 없어요. 여행 조건을 바꿔 보세요.');
       return;
+    }
+    if (live && (firstStop || j.active == null)) {
+      setState(() => saving = true);
+      final ok = await j.saveFirst(t, replacing: firstStop ? trip : null);
+      if (!mounted) return;
+      setState(() => saving = false);
+      if (!ok) {
+        toast(context, '새 장소를 저장하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      active = true;
     }
     setState(() => trip = t);
     scroll.jumpTo(0);
   }
 
   Future<void> finish() async {
-    if (arrived && justArrived) return;
+    if (saving || (arrived && justArrived)) return;
     if (!arrived &&
         !await confirm(
           '여행을 마칠까요?',
@@ -131,7 +146,7 @@ class _TripPageState extends State<TripPage> {
   bool get justArrived => arrivalGuard?.isActive ?? false;
 
   bool canCheckIn() {
-    if (arrived || shared || archive || justArrived) return false;
+    if (saving || arrived || shared || archive || justArrived) return false;
     if (!active && j.active != null) {
       toast(context, '진행 중인 여행을 먼저 마쳐 주세요.');
       return false;
@@ -328,6 +343,8 @@ class _TripPageState extends State<TripPage> {
         ? '공유받은 코스  ·  ${trip.stops.length}곳'
         : archive
         ? '${trip.date}  ·  ${trip.checked}곳 방문'
+        : firstStop
+        ? '첫 번째 목적지 · 자동 저장됨'
         : active
         ? arrived
               ? '여행을 마칠 시간이에요'
@@ -350,7 +367,7 @@ class _TripPageState extends State<TripPage> {
                     txt(desc, 14, teal),
                     gap(5),
                     txt(
-                      active && !arrived
+                      active && !firstStop && !arrived
                           ? trip.stops[trip.checked].spot.name
                           : '${trip.area} 여행',
                       25,
@@ -470,7 +487,8 @@ class _TripPageState extends State<TripPage> {
 
   Widget timeline(Stop s, int i) {
     final type = s.spot.type;
-    final done = i < trip.checked, current = active && i == trip.checked;
+    final done = i < trip.checked,
+        current = active && !firstStop && i == trip.checked;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -543,6 +561,8 @@ class _TripPageState extends State<TripPage> {
                   gap(12),
                   PlacePhoto(s.spot, key: ValueKey(s.spot.id)),
                   AddressLine(s.spot),
+                  if (s.spot.tourId != null)
+                    CardPhone(s.spot, key: ValueKey('phone/${s.spot.id}')),
                   gap(8),
                   txt(
                     '${s.spot.activity} · ${duration(s.visitMinutes)}',
@@ -620,6 +640,7 @@ class _TripPageState extends State<TripPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: firstStop ? 0 : null,
         title: title(
           shared
               ? '여행 코스'
@@ -662,7 +683,7 @@ class _TripPageState extends State<TripPage> {
         children: [
           hero(),
           gap(18),
-          if (active && !arrived) ...[
+          if (active && !firstStop && !arrived) ...[
             timeline(trip.stops[trip.checked], trip.checked),
             if (live) nextHint(),
           ],
@@ -688,7 +709,7 @@ class _TripPageState extends State<TripPage> {
           ),
           gap(13),
           for (int i = 0; i < trip.stops.length; i++)
-            if (!active || i != trip.checked)
+            if (!active || firstStop || i != trip.checked)
               timeline(trip.stops[i], i)
             else
               Padding(
@@ -717,7 +738,9 @@ class _TripPageState extends State<TripPage> {
           ),
         ],
       ),
-      bottomNavigationBar: shared
+      bottomNavigationBar: saving
+          ? footer(const LinearProgressIndicator())
+          : shared
           ? footer(
               Row(
                 children: [

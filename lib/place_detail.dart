@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'catalog.dart';
 import 'design.dart';
 import 'place_photo.dart';
+import 'place_phone.dart';
 import 'tour_details.dart';
 
 class PlaceDetail extends StatefulWidget {
@@ -26,31 +27,33 @@ class _PlaceDetailState extends State<PlaceDetail> {
     revision++;
     info = TourDetails.info(spot);
   });
-  Widget item(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 11),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 21, color: teal),
-        gap(10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              txt(label, 14, teal),
-              gap(4),
-              txt(
-                value.isEmpty ? '정보 없음' : value,
-                15,
-                value.isEmpty ? muted : ink,
-                FontWeight.w500,
+  Widget item(IconData icon, String label, String value, {Widget? content}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 21, color: teal),
+            gap(10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  txt(label, 14, teal),
+                  gap(4),
+                  content ??
+                      txt(
+                        value.isEmpty ? '정보 없음' : value,
+                        15,
+                        value.isEmpty ? muted : ink,
+                        FontWeight.w500,
+                      ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: title('장소 상세')),
@@ -125,7 +128,12 @@ class _PlaceDetailState extends State<PlaceDetail> {
                           ),
                           if (data.phone.isNotEmpty) ...[
                             const Divider(height: 1, color: line),
-                            item(Icons.call_outlined, '문의', data.phone),
+                            item(
+                              Icons.call_outlined,
+                              '문의',
+                              data.phone,
+                              content: PlacePhone(data.phone),
+                            ),
                           ],
                         ],
                       ),
